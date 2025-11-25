@@ -18,7 +18,7 @@
   "description": "Bot de atendimento automático para CT LK Futevôlei",
   "dependencies": {
     "@hapi/boom": "^10.0.1",
-    "@whiskeysockets/baileys": "^6.7.20",
+    "@whiskeysockets/baileys": "^6.7.21",
     "axios": "^1.7.0",
     "dotenv": "^16.4.5",
     "node-schedule": "^2.1.1",

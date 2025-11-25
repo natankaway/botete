@@ -73,35 +73,51 @@ const CONFIG = {
             local: "Bangu",
             diasFuncionamento: "Segunda a Sexta",
             horarios: {
-                segundaQuartaSexta: [
+                segundaSexta: [
                     "7h às 8h - Livre",
                     "8h às 9h - Livre",
                     "9h às 10h - Iniciantes",
-                    "18h às 19h - Iniciante A",
-                    "19h às 20h - Iniciante B",
-                    "20h às 21h - Livre",
-                    "21h às 22h - Intermediário/Avançado"
+                    "17h às 18h - Avançado",
+                    "18h às 19h - Intermediário",
+                    "19h às 20h - Iniciantes",
+                    "20h às 21h - Livre"
+                ],
+                quarta: [
+                    "7h às 8h - Livre",
+                    "8h às 9h - Livre",
+                    "9h às 10h - Iniciantes",
+                    "17h às 18h - Avançado",
+                    "18h às 19h - Intermediário",
+                    "19h às 20h - Iniciantes"
                 ],
                 tercaQuinta: [
-                    "19h às 20h - Iniciante A/Intermediário",
-                    "20h às 21h - Iniciante B",
-                    "21h às 22h - Intermediário/Avançado"
+                    "19h às 20h - Intermediário",
+                    "20h às 21h - Iniciantes",
+                    "21h às 22h - Avançado"
                 ]
             },
             horariosTexto: [
-                "SEGUNDA, QUARTA E SEXTA:",
+                "SEGUNDA E SEXTA:",
                 "  • 7h às 8h - Livre",
                 "  • 8h às 9h - Livre",
                 "  • 9h às 10h - Iniciantes",
-                "  • 18h às 19h - Iniciante A",
-                "  • 19h às 20h - Iniciante B",
+                "  • 17h às 18h - Avançado",
+                "  • 18h às 19h - Intermediário",
+                "  • 19h às 20h - Iniciantes",
                 "  • 20h às 21h - Livre",
-                "  • 21h às 22h - Intermediário/Avançado",
+                "",
+                "QUARTA-FEIRA:",
+                "  • 7h às 8h - Livre",
+                "  • 8h às 9h - Livre",
+                "  • 9h às 10h - Iniciantes",
+                "  • 17h às 18h - Avançado",
+                "  • 18h às 19h - Intermediário",
+                "  • 19h às 20h - Iniciantes",
                 "",
                 "TERÇA E QUINTA:",
-                "  • 19h às 20h - Iniciante A/Intermediário",
-                "  • 20h às 21h - Iniciante B",
-                "  • 21h às 22h - Intermediário/Avançado"
+                "  • 19h às 20h - Intermediário",
+                "  • 20h às 21h - Iniciantes",
+                "  • 21h às 22h - Avançado"
             ],
             precos: {
                 mensalidade: [
@@ -141,7 +157,7 @@ Digite o número da opção ou *MENU* para ver novamente.
         },
         {
             pergunta: "Qual a diferença entre as turmas de níveis?",
-            resposta: "Iniciante A: Introdução à recepção e movimentação, posicionamento. Iniciante B: Para quem nunca jogou. Intermediário: Já domina os fundamentos básicos. Avançado: Jogadores experientes."
+            resposta: "Iniciantes: Para quem nunca jogou ou está começando. Intermediário: Já domina os fundamentos básicos e consegue manter sequências de jogo. Avançado: Jogadores experientes com técnica apurada."
         },
         {
             pergunta: "Como funciona o pagamento por plataforma?",

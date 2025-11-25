@@ -1,277 +1,320 @@
 const logger = require('./logger');
 
 class InteractiveButtons {
-    
     /**
-     * Criar botões de resposta rápida (máximo 3 botões)
+     * Cria botões simples (até 3 botões)
      */
     static createButtons(bodyText, buttons, footerText = '') {
-        if (buttons.length > 3) {
-            logger.warn('Máximo de 3 botões permitidos. Usando apenas os 3 primeiros.');
-            buttons = buttons.slice(0, 3);
+        try {
+            const buttonObjects = buttons.map((btn, index) => ({
+                name: "quick_reply",
+                buttonParamsJson: JSON.stringify({
+                    display_text: btn.text,
+                    id: btn.id || `btn_${index}`
+                })
+            }));
+
+            return {
+                text: bodyText,
+                footer: footerText,
+                buttons: buttonObjects
+            };
+        } catch (error) {
+            logger.error('Erro ao criar botões:', error);
+            return null;
         }
-
-        return {
-            text: bodyText,
-            footer: footerText,
-            buttons: buttons.map((btn, index) => ({
-                buttonId: btn.id || `btn_${index + 1}`,
-                buttonText: { displayText: btn.text },
-                type: 1
-            })),
-            headerType: 1
-        };
     }
 
     /**
-     * Criar lista interativa (até 10 itens por seção)
+     * Cria lista interativa (para mais de 3 opções)
      */
-    static createList(bodyText, buttonText, sections, title = '', footerText = '') {
-        return {
-            text: bodyText,
-            footer: footerText,
-            title: title,
-            buttonText: buttonText,
-            sections: sections
-        };
+    static createList(bodyText, buttonText, sections, headerText = '', footerText = '') {
+        try {
+            return {
+                text: bodyText,
+                footer: footerText,
+                title: headerText,
+                buttonText: buttonText,
+                sections: sections
+            };
+        } catch (error) {
+            logger.error('Erro ao criar lista:', error);
+            return null;
+        }
     }
 
     /**
-     * Menu Principal com Lista Interativa
+     * Envia mensagem com botões
+     */
+    static async sendButtonMessage(sock, to, bodyText, buttons, footerText = '') {
+        try {
+            const message = {
+                text: bodyText,
+                footer: { text: footerText },
+                nativeFlowMessage: {
+                    buttons: buttons.map((btn, index) => ({
+                        name: "quick_reply",
+                        buttonParamsJson: JSON.stringify({
+                            display_text: btn.text,
+                            id: btn.id || `btn_${index}`
+                        })
+                    }))
+                }
+            };
+
+            await sock.sendMessage(to, { viewOnceMessage: { message: { interactiveMessage: message } } });
+            return true;
+        } catch (error) {
+            logger.error('Erro ao enviar mensagem com botões:', error);
+            // Fallback: enviar mensagem de texto simples
+            await sock.sendMessage(to, { text: bodyText + '\n\n' + footerText });
+            return false;
+        }
+    }
+
+    /**
+     * Envia mensagem com lista
+     */
+    static async sendListMessage(sock, to, bodyText, buttonText, sections, headerText = '', footerText = '') {
+        try {
+            const message = {
+                body: { text: bodyText },
+                footer: { text: footerText },
+                header: headerText ? { title: headerText, hasMediaAttachment: false } : undefined,
+                nativeFlowMessage: {
+                    buttons: [{
+                        name: "single_select",
+                        buttonParamsJson: JSON.stringify({
+                            title: buttonText,
+                            sections: sections
+                        })
+                    }]
+                }
+            };
+
+            await sock.sendMessage(to, { viewOnceMessage: { message: { interactiveMessage: message } } });
+            return true;
+        } catch (error) {
+            logger.error('Erro ao enviar mensagem com lista:', error);
+            // Fallback: enviar mensagem de texto simples
+            let fallbackText = bodyText + '\n\n';
+            sections.forEach(section => {
+                if (section.title) fallbackText += `\n*${section.title}*\n`;
+                section.rows.forEach((row, index) => {
+                    fallbackText += `${index + 1} - ${row.title}\n`;
+                });
+            });
+            fallbackText += `\n${footerText}`;
+            await sock.sendMessage(to, { text: fallbackText });
+            return false;
+        }
+    }
+
+    /**
+     * Parse de resposta de botão
+     */
+    static parseButtonResponse(message) {
+        try {
+            // Resposta de botão rápido
+            if (message.message?.buttonsResponseMessage) {
+                return {
+                    type: 'button',
+                    id: message.message.buttonsResponseMessage.selectedButtonId,
+                    text: message.message.buttonsResponseMessage.selectedDisplayText
+                };
+            }
+
+            // Resposta de lista
+            if (message.message?.listResponseMessage) {
+                return {
+                    type: 'list',
+                    id: message.message.listResponseMessage.singleSelectReply.selectedRowId,
+                    text: message.message.listResponseMessage.title
+                };
+            }
+
+            // Resposta de mensagem interativa nativa (Baileys atualizado)
+            if (message.message?.interactiveResponseMessage) {
+                const response = message.message.interactiveResponseMessage;
+                
+                if (response.nativeFlowResponseMessage) {
+                    const params = JSON.parse(response.nativeFlowResponseMessage.paramsJson || '{}');
+                    return {
+                        type: 'interactive',
+                        id: params.id || response.nativeFlowResponseMessage.name,
+                        text: params.display_text || params.id
+                    };
+                }
+            }
+
+            return null;
+        } catch (error) {
+            logger.error('Erro ao parsear resposta de botão:', error);
+            return null;
+        }
+    }
+
+    /**
+     * Menu principal com botões
      */
     static getMainMenu() {
-        return this.createList(
-            '⚽ *CT LK FUTEVÔLEI* ⚡\n\nBem-vindo! Como posso te ajudar hoje?',
-            '📋 Ver Menu',
-            [
+        return {
+            title: '⚽ CT LK FUTEVÔLEI ⚡',
+            text: 'Bem-vindo! Escolha uma opção:',
+            buttonText: '📋 Ver Menu',
+            footer: 'Digite MENU a qualquer momento para voltar',
+            sections: [
                 {
                     title: '📍 Informações',
                     rows: [
-                        { 
-                            rowId: 'menu_1', 
-                            title: '🏢 Nossas Unidades', 
-                            description: 'Recreio e Califórnia' 
-                        },
-                        { 
-                            rowId: 'menu_2', 
-                            title: '⏰ Horários das Aulas', 
-                            description: 'Veja todos os horários' 
-                        },
-                        { 
-                            rowId: 'menu_6', 
-                            title: '📍 Localização', 
-                            description: 'Como chegar nas quadras' 
-                        },
-                        { 
-                            rowId: 'menu_7', 
-                            title: '🏐 Níveis das Turmas', 
-                            description: 'Iniciante, Intermediário, Avançado' 
-                        }
+                        { id: 'opt_1', title: '📍 Unidades', description: 'Veja nossas unidades' },
+                        { id: 'opt_2', title: '⏰ Horários', description: 'Horários das aulas' },
+                        { id: 'opt_3', title: '💰 Valores', description: 'Preços e planos' }
                     ]
                 },
                 {
-                    title: '💰 Valores e Agendamento',
+                    title: '🏐 Agendar',
                     rows: [
-                        { 
-                            rowId: 'menu_3', 
-                            title: '💳 Valores e Planos', 
-                            description: 'Mensalidades e aulas avulsas' 
-                        },
-                        { 
-                            rowId: 'menu_4', 
-                            title: '🎯 Aula Experimental', 
-                            description: 'Agende sua aula GRÁTIS' 
-                        },
-                        { 
-                            rowId: 'menu_5', 
-                            title: '📱 Plataformas', 
-                            description: 'Wellhub, TotalPass, GuruPass' 
-                        }
+                        { id: 'opt_4', title: '🎯 Aula Experimental', description: 'Agende sua aula GRÁTIS' }
                     ]
                 },
                 {
-                    title: '❓ Suporte',
+                    title: '❓ Ajuda',
                     rows: [
-                        { 
-                            rowId: 'menu_8', 
-                            title: '❓ Dúvidas Frequentes', 
-                            description: 'Perguntas mais comuns' 
-                        },
-                        { 
-                            rowId: 'menu_9', 
-                            title: '💬 Falar com Atendente', 
-                            description: 'Atendimento humano' 
-                        }
+                        { id: 'opt_5', title: '📱 Plataformas', description: 'Apps de check-in' },
+                        { id: 'opt_6', title: '📍 Localização', description: 'Como chegar' },
+                        { id: 'opt_7', title: '🎓 Níveis', description: 'Sobre as turmas' },
+                        { id: 'opt_8', title: '❓ FAQ', description: 'Dúvidas frequentes' },
+                        { id: 'opt_9', title: '👤 Atendente', description: 'Falar com humano' }
                     ]
                 }
-            ],
-            '🏐 CT LK Futevôlei',
-            'Digite MENU a qualquer momento'
-        );
+            ]
+        };
     }
 
     /**
-     * Seleção de Unidade com Botões
+     * Botões de seleção de unidade
      */
-    static getUnitSelection() {
-        return this.createButtons(
-            '🏐 *AGENDAR AULA EXPERIMENTAL* ⚽\n\nÓtimo! Vamos agendar sua aula experimental! 🎯\n\nEscolha a unidade:',
-            [
+    static getUnitSelectionButtons() {
+        return {
+            text: '🏐 *AGENDAR AULA EXPERIMENTAL* ⚽\n\nÓtimo! Vamos agendar sua aula experimental! 🎯\n\nEscolha a unidade:',
+            buttons: [
                 { id: 'unit_recreio', text: '🏖️ RECREIO' },
                 { id: 'unit_bangu', text: '🏢 BANGU' }
             ],
-            'Aula 100% gratuita!'
-        );
+            footer: 'Aula 100% gratuita!'
+        };
     }
 
     /**
-     * Menu de Preços com Botões
+     * Botões SIM/NÃO
      */
-    static getPricesMenu() {
-        return this.createList(
-            '💰 *VALORES E PLANOS* 💰\n\nEscolha a unidade para ver os valores:',
-            '💳 Ver Valores',
-            [
-                {
-                    title: '📍 Unidades',
-                    rows: [
-                        { 
-                            rowId: 'price_recreio', 
-                            title: '🏖️ Recreio', 
-                            description: 'Ver valores da unidade Recreio' 
-                        },
-                        { 
-                            rowId: 'price_bangu', 
-                            title: '🏢 Califórnia (Bangu)', 
-                            description: 'Ver valores da unidade Bangu' 
-                        },
-                        { 
-                            rowId: 'price_all', 
-                            title: '📊 Todos os Valores', 
-                            description: 'Comparar todas as unidades' 
-                        }
-                    ]
-                }
-            ],
-            '💰 Valores CT LK',
-            'Primeira aula experimental GRÁTIS'
-        );
-    }
-
-    /**
-     * Menu de Unidades
-     */
-    static getUnitsMenu() {
-        return this.createButtons(
-            '⚽ *NOSSAS UNIDADES* 🏐\n\nTemos 2 unidades incríveis para você:',
-            [
-                { id: 'unit_info_recreio', text: '🏖️ Recreio' },
-                { id: 'unit_info_bangu', text: '🏢 Bangu' }
-            ],
-            'Escolha para ver detalhes'
-        );
-    }
-
-    /**
-     * Confirmação Sim/Não com Botões
-     */
-    static getYesNoButtons(message) {
-        return this.createButtons(
-            message,
-            [
-                { id: 'yes', text: '✅ SIM' },
-                { id: 'no', text: '❌ NÃO' }
+    static getYesNoButtons(questionText, yesId = 'yes', noId = 'no') {
+        return {
+            text: questionText,
+            buttons: [
+                { id: yesId, text: '✅ SIM' },
+                { id: noId, text: '❌ NÃO' }
             ]
-        );
+        };
     }
 
     /**
-     * FAQ com Lista
+     * Lista de horários disponíveis
+     */
+    static getTimeSelectionList(availableTimes, unit) {
+        const rows = availableTimes.map((time, index) => ({
+            id: `time_${index}`,
+            title: time.label,
+            description: unit === 'RECREIO' ? 'Clique para selecionar' : time.original.split(' ').slice(1).join(' ')
+        }));
+
+        return {
+            title: '⏰ HORÁRIOS',
+            text: '⏰ *Data selecionada!* ✅\n\nEscolha o horário disponível:',
+            buttonText: '🕐 Ver Horários',
+            footer: 'Selecione o melhor horário para você',
+            sections: [{
+                title: 'Horários Disponíveis',
+                rows: rows
+            }]
+        };
+    }
+
+    /**
+     * Lista de datas disponíveis
+     */
+    static getDateSelectionList(availableDates) {
+        const daysOfWeek = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+        
+        const rows = availableDates.map((date, index) => {
+            const day = date.getDate().toString().padStart(2, '0');
+            const month = (date.getMonth() + 1).toString().padStart(2, '0');
+            return {
+                id: `date_${index}`,
+                title: `${daysOfWeek[date.getDay()]}`,
+                description: `${day}/${month}`
+            };
+        });
+
+        return {
+            title: '📅 ESCOLHA O DIA',
+            text: '📅 *Unidade selecionada!* ✅\n\nEscolha o dia da sua aula:',
+            buttonText: '📆 Ver Datas',
+            footer: 'Próximos dias disponíveis',
+            sections: [{
+                title: 'Datas Disponíveis',
+                rows: rows
+            }]
+        };
+    }
+
+    /**
+     * FAQ com lista
      */
     static getFAQList(faqItems) {
         const rows = faqItems.map((item, index) => ({
-            rowId: `faq_${index}`,
-            title: `❓ Pergunta ${index + 1}`,
-            description: item.pergunta.substring(0, 72) // máx 72 caracteres
+            id: `faq_${index}`,
+            title: item.pergunta.substring(0, 24),
+            description: item.pergunta.substring(0, 72)
         }));
 
-        return this.createList(
-            '❓ *PERGUNTAS FREQUENTES* ❓\n\nSelecione sua dúvida:',
-            '❓ Ver Perguntas',
-            [
-                {
-                    title: 'Dúvidas Comuns',
-                    rows: rows
-                }
-            ],
-            '💡 FAQ',
-            'Digite MENU para voltar'
-        );
+        return {
+            title: '❓ PERGUNTAS FREQUENTES',
+            text: 'Selecione sua dúvida:',
+            buttonText: '❓ Ver Perguntas',
+            footer: 'Tire suas dúvidas rapidamente',
+            sections: [{
+                title: 'Dúvidas Comuns',
+                rows: rows
+            }]
+        };
     }
 
     /**
-     * Botão de Voltar ao Menu
+     * Botão de confirmação de agendamento
      */
-    static getBackToMenuButton(message) {
-        return this.createButtons(
-            message,
-            [
-                { id: 'back_menu', text: '🔙 MENU' }
-            ]
-        );
-    }
-
-    /**
-     * Confirmação de Agendamento
-     */
-    static getBookingConfirmation() {
-        return this.createButtons(
-            '📋 Confirma os dados do agendamento?',
-            [
+    static getBookingConfirmationButtons(summary) {
+        return {
+            text: summary,
+            buttons: [
                 { id: 'confirm_yes', text: '✅ CONFIRMAR' },
                 { id: 'confirm_no', text: '❌ ALTERAR' }
             ],
-            'Verifique os dados acima'
-        );
+            footer: 'Confira os dados antes de confirmar'
+        };
     }
 
     /**
-     * Acompanhante Sim/Não
+     * Botão voltar ao menu
      */
-    static getCompanionButtons() {
-        return this.createButtons(
-            'Você vai trazer alguém para fazer a aula junto?',
-            [
-                { id: 'companion_yes', text: '👥 SIM' },
-                { id: 'companion_no', text: '👤 SÓ EU' }
-            ],
-            'Máximo 2 pessoas por horário no Recreio'
-        );
-    }
-
-    /**
-     * Processar resposta de botão/lista
-     */
-    static parseButtonResponse(message) {
-        // Resposta de botão
-        if (message.message?.buttonsResponseMessage) {
-            return {
-                type: 'button',
-                id: message.message.buttonsResponseMessage.selectedButtonId,
-                text: message.message.buttonsResponseMessage.selectedDisplayText
-            };
-        }
-
-        // Resposta de lista
-        if (message.message?.listResponseMessage) {
-            return {
-                type: 'list',
-                id: message.message.listResponseMessage.singleSelectReply.selectedRowId,
-                text: message.message.listResponseMessage.title
-            };
-        }
-
-        return null;
+    static getBackButton(messageText) {
+        return {
+            text: messageText,
+            buttons: [
+                { id: 'back_menu', text: '🔙 VOLTAR AO MENU' }
+            ]
+        };
     }
 }
 

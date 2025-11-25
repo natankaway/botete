@@ -138,21 +138,34 @@ class BookingHandler {
         if (experimental.unidade === 'RECREIO') {
             timeOptions = ['17:30', '18:30', '19:30'];
         } else {
-            if (dayOfWeek === 2 || dayOfWeek === 4) {
-                timeOptions = [
-                    '19:00 INICIANTE A/INTERMEDIÁRIO',
-                    '20:00 INICIANTE B',
-                    '21:00 INTERMEDIÁRIO/AVANÇADO'
-                ];
-            } else {
+            // BANGU - HORÁRIOS ATUALIZADOS
+            if (dayOfWeek === 1 || dayOfWeek === 5) {
+                // SEGUNDA E SEXTA
                 timeOptions = [
                     '07:00 LIVRE',
                     '08:00 LIVRE',
                     '09:00 INICIANTES',
-                    '18:00 INICIANTE A',
-                    '19:00 INICIANTE B',
-                    '20:00 LIVRE',
-                    '21:00 INTERMEDIÁRIO/AVANÇADO'
+                    '17:00 AVANÇADO',
+                    '18:00 INTERMEDIÁRIO',
+                    '19:00 INICIANTES',
+                    '20:00 LIVRE'
+                ];
+            } else if (dayOfWeek === 3) {
+                // QUARTA
+                timeOptions = [
+                    '07:00 LIVRE',
+                    '08:00 LIVRE',
+                    '09:00 INICIANTES',
+                    '17:00 AVANÇADO',
+                    '18:00 INTERMEDIÁRIO',
+                    '19:00 INICIANTES'
+                ];
+            } else if (dayOfWeek === 2 || dayOfWeek === 4) {
+                // TERÇA E QUINTA
+                timeOptions = [
+                    '19:00 INTERMEDIÁRIO',
+                    '20:00 INICIANTES',
+                    '21:00 AVANÇADO'
                 ];
             }
         }

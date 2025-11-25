@@ -81,6 +81,10 @@ class PollHandler {
     }
 
     schedulePolls(sock) {
+        // ========================================
+        // RECREIO - MANTIDO EXATAMENTE COMO ESTÁ
+        // ========================================
+        
         // Recreio - Segunda a Sexta às 8h
         schedule.scheduleJob('0 8 * * 1-5', async () => {
             const day = new Date().getDay();
@@ -96,7 +100,20 @@ class PollHandler {
             }
         });
 
-        // ========== ENQUETES BANGU - HORÁRIOS ATUALIZADOS ==========
+        // Recreio - Sexta 20h (para sábado)
+        schedule.scheduleJob('0 20 * * 5', async () => {
+            const enqueteName = this.getEnqueteName('sabado');
+            if (CONFIG.gruposWhatsApp.recreio) {
+                await this.createPoll(sock, CONFIG.gruposWhatsApp.recreio, enqueteName, [
+                    "Treino ⚡",
+                    "Treino + Joguinho ⚡"
+                ]);
+            }
+        });
+
+        // ========================================
+        // BANGU - HORÁRIOS ATUALIZADOS
+        // ========================================
 
         // Bangu - Domingo 21h (para segunda)
         schedule.scheduleJob('0 21 * * 0', async () => {
@@ -106,10 +123,10 @@ class PollHandler {
                     "07h00 - LIVRE ⚡",
                     "08h00 - LIVRE ⚡",
                     "09h00 - INICIANTES ⚡",
-                    "18h00 - INICIANTE A ⚡",
-                    "19h00 - INICIANTE B ⚡",
-                    "20h00 - LIVRE ⚡",
-                    "21h00 - INTERMEDIÁRIO/AVANÇADO ⚡"
+                    "17h00 - AVANÇADO ⚡",
+                    "18h00 - INTERMEDIÁRIO ⚡",
+                    "19h00 - INICIANTES ⚡",
+                    "20h00 - LIVRE ⚡"
                 ]);
             }
         });
@@ -119,9 +136,9 @@ class PollHandler {
             const enqueteName = this.getEnqueteName('terca');
             if (CONFIG.gruposWhatsApp.bangu) {
                 await this.createPoll(sock, CONFIG.gruposWhatsApp.bangu, enqueteName, [
-                    "19h00 - INICIANTE A/INTERMEDIÁRIO ⚡",
-                    "20h00 - INICIANTE B ⚡",
-                    "21h00 - INTERMEDIÁRIO/AVANÇADO ⚡"
+                    "19h00 - INTERMEDIÁRIO ⚡",
+                    "20h00 - INICIANTES ⚡",
+                    "21h00 - AVANÇADO ⚡"
                 ]);
             }
         });
@@ -134,10 +151,9 @@ class PollHandler {
                     "07h00 - LIVRE ⚡",
                     "08h00 - LIVRE ⚡",
                     "09h00 - INICIANTES ⚡",
-                    "18h00 - INICIANTE A ⚡",
-                    "19h00 - INICIANTE B ⚡",
-                    "20h00 - LIVRE ⚡",
-                    "21h00 - INTERMEDIÁRIO/AVANÇADO ⚡"
+                    "17h00 - AVANÇADO ⚡",
+                    "18h00 - INTERMEDIÁRIO ⚡",
+                    "19h00 - INICIANTES ⚡"
                 ]);
             }
         });
@@ -147,9 +163,9 @@ class PollHandler {
             const enqueteName = this.getEnqueteName('quinta');
             if (CONFIG.gruposWhatsApp.bangu) {
                 await this.createPoll(sock, CONFIG.gruposWhatsApp.bangu, enqueteName, [
-                    "19h00 - INICIANTE A/INTERMEDIÁRIO ⚡",
-                    "20h00 - INICIANTE B ⚡",
-                    "21h00 - INTERMEDIÁRIO/AVANÇADO ⚡"
+                    "19h00 - INTERMEDIÁRIO ⚡",
+                    "20h00 - INICIANTES ⚡",
+                    "21h00 - AVANÇADO ⚡"
                 ]);
             }
         });
@@ -162,21 +178,10 @@ class PollHandler {
                     "07h00 - LIVRE ⚡",
                     "08h00 - LIVRE ⚡",
                     "09h00 - INICIANTES ⚡",
-                    "18h00 - INICIANTE A ⚡",
-                    "19h00 - INICIANTE B ⚡",
-                    "20h00 - LIVRE ⚡",
-                    "21h00 - INTERMEDIÁRIO/AVANÇADO ⚡"
-                ]);
-            }
-        });
-
-        // Recreio - Sexta 20h (para sábado)
-        schedule.scheduleJob('0 20 * * 5', async () => {
-            const enqueteName = this.getEnqueteName('sabado');
-            if (CONFIG.gruposWhatsApp.recreio) {
-                await this.createPoll(sock, CONFIG.gruposWhatsApp.recreio, enqueteName, [
-                    "Treino ⚡",
-                    "Treino + Joguinho ⚡"
+                    "17h00 - AVANÇADO ⚡",
+                    "18h00 - INTERMEDIÁRIO ⚡",
+                    "19h00 - INICIANTES ⚡",
+                    "20h00 - LIVRE ⚡"
                 ]);
             }
         });
@@ -203,20 +208,30 @@ class PollHandler {
             // Terça e Quinta
             if (currentDay === 2 || currentDay === 4) {
                 await this.createPoll(sock, from, enqueteName, [
-                    "19h00 - INICIANTE A/INTERMEDIÁRIO ⚡",
-                    "20h00 - INICIANTE B ⚡",
-                    "21h00 - INTERMEDIÁRIO/AVANÇADO ⚡"
+                    "19h00 - INTERMEDIÁRIO ⚡",
+                    "20h00 - INICIANTES ⚡",
+                    "21h00 - AVANÇADO ⚡"
                 ]);
-            } else {
-                // Segunda, Quarta, Sexta
+            } else if (currentDay === 3) {
+                // Quarta
                 await this.createPoll(sock, from, enqueteName, [
                     "07h00 - LIVRE ⚡",
                     "08h00 - LIVRE ⚡",
                     "09h00 - INICIANTES ⚡",
-                    "18h00 - INICIANTE A ⚡",
-                    "19h00 - INICIANTE B ⚡",
-                    "20h00 - LIVRE ⚡",
-                    "21h00 - INTERMEDIÁRIO/AVANÇADO ⚡"
+                    "17h00 - AVANÇADO ⚡",
+                    "18h00 - INTERMEDIÁRIO ⚡",
+                    "19h00 - INICIANTES ⚡"
+                ]);
+            } else {
+                // Segunda e Sexta
+                await this.createPoll(sock, from, enqueteName, [
+                    "07h00 - LIVRE ⚡",
+                    "08h00 - LIVRE ⚡",
+                    "09h00 - INICIANTES ⚡",
+                    "17h00 - AVANÇADO ⚡",
+                    "18h00 - INTERMEDIÁRIO ⚡",
+                    "19h00 - INICIANTES ⚡",
+                    "20h00 - LIVRE ⚡"
                 ]);
             }
             return true;
